@@ -17,7 +17,7 @@ Nothing else. The portal never runs `reset`, `clean`, `clean-slate`,
 ```sh
 make check RUNTIME=podman   # podman, the machine, make, node, config
 make up RUNTIME=podman      # (re)builds vlix-ui when ui/ changed, starts both parts
-open http://127.0.0.1:18800
+open http://127.0.0.1:18850
 make down RUNTIME=podman    # stops the portal only; labs keep running
 ```
 
@@ -45,10 +45,10 @@ Two parts, because a lab's Makefile needs the Mac's podman client, machine,
 keychain and files:
 
 - **The controller** (`controller/`, Node, no dependencies) runs on the Mac
-  at `127.0.0.1:18801`. It finds the labs, asks podman about their
+  at `127.0.0.1:18851`. It finds the labs, asks podman about their
   containers every 15 s, and runs one `make up` or `make down` at a time.
 - **The dashboard** (`ui/`, Nuxt) runs in Podman as `vlix-ui` at
-  `127.0.0.1:18800`. It reaches the controller through
+  `127.0.0.1:18850`. It reaches the controller through
   `host.containers.internal`.
 
 ## Which folders are labs

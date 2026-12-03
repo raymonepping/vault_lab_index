@@ -162,7 +162,7 @@ export function createController({ root, refreshS, timeoutMs, overrides, self, t
 
 async function main() {
   const conf = { ...readConf(join(project, 'config/defaults.conf')), ...readConf(join(project, '.env')), ...process.env };
-  const port = Number(conf.VLIX_CONTROLLER_PORT ?? 18801);
+  const port = Number(conf.VLIX_CONTROLLER_PORT ?? 18851);
   const refreshS = Number(conf.VLIX_REFRESH_S ?? 15);
   const runDir = resolve(project, conf.VLIX_RUN_DIR ?? '.build/run');
   const root = resolve(project, conf.VLIX_LABS_ROOT ?? '..');

@@ -3,7 +3,7 @@
 // no UI restart (D4).
 import { readFile } from 'node:fs/promises'
 
-const BASE = process.env.VLIX_CONTROLLER_URL ?? 'http://host.containers.internal:18801'
+const BASE = process.env.VLIX_CONTROLLER_URL ?? 'http://host.containers.internal:18851'
 const TOKEN_FILE = process.env.VLIX_TOKEN_FILE ?? '/run/vlix/controller.token'
 
 export class ControllerOffline extends Error {}

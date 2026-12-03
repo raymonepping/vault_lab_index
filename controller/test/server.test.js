@@ -47,7 +47,7 @@ test('no token or a wrong token: 401', async () => {
 });
 
 test('an Origin header: 403, even with the token', async () => {
-  const r = await req('/api/labs', { headers: { ...auth, origin: 'http://127.0.0.1:18800' } });
+  const r = await req('/api/labs', { headers: { ...auth, origin: 'http://127.0.0.1:18850' } });
   assert.equal(r.status, 403);
   assert.equal((await r.json()).error, 'forbidden-origin');
 });

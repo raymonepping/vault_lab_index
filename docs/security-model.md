@@ -4,8 +4,8 @@ What the portal trusts, what it refuses, and what it does not protect.
 
 ## Boundary
 
-1. The controller listens on `127.0.0.1:18801`, the dashboard on
-   `127.0.0.1:18800`. Nothing binds `0.0.0.0`.
+1. The controller listens on `127.0.0.1:18851`, the dashboard on
+   `127.0.0.1:18850`. Nothing binds `0.0.0.0`.
 2. Every controller route but `/healthz` needs `Authorization: Bearer
    <token>`. The token is 32 random bytes, new on every controller start, in
    `.build/run/token/controller.token` (dir 0700, file 0600), removed on stop.

@@ -11,7 +11,7 @@ RUN npx nuxt prepare && npm run build
 
 FROM ${NODE_IMAGE}
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 \
-    VLIX_CONTROLLER_URL=http://host.containers.internal:18801 \
+    VLIX_CONTROLLER_URL=http://host.containers.internal:18851 \
     VLIX_TOKEN_FILE=/run/vlix/controller.token
 WORKDIR /app
 COPY --from=build --chown=root:root /src/.output ./.output

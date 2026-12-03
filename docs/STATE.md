@@ -217,3 +217,11 @@ Final results: `make verify` green (shellcheck, 27 unit tests, boundary
 Open for the user: `article/One-Command-Three-Responsibilities.md` is in the
 history of the public repo through b6683ae (untracked since 343624c).
 Removing it from history needs a force-push.
+
+## 2026-12-03: ports moved to 18850 and 18851
+
+The dashboard (18800) and the controller (18801) took vault_crypto's Vault
+ports: its `make up` failed with `proxy already running for tcp on
+127.0.0.1:18800` while the Lab Index ran. The Lab Index runs next to every
+lab, so it moved: dashboard `http://127.0.0.1:18850`, controller
+`127.0.0.1:18851`. Both were unused by every lab under `..`.
