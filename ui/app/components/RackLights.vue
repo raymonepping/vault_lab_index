@@ -8,7 +8,7 @@ const sick = computed(() => Math.min(props.unhealthy, MAX - healthy.value))
 const dark = computed(() => Math.min(props.other, MAX - healthy.value - sick.value))
 const hidden = computed(() => props.running + props.other - healthy.value - sick.value - dark.value)
 const sentence = computed(() => {
-  if (props.running + props.other === 0) return 'No containers'
+  if (props.running + props.other === 0) return 'No containers yet: the first start builds them, so it takes longer'
   return [
     props.running && `${props.running} running`,
     props.unhealthy && `${props.unhealthy} unhealthy`,

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Play, Square, RotateCcw, ExternalLink, FileText } from '@lucide/vue'
-import { ago, type Lab, type Operation } from '~/composables/labs'
+import { Play, Square, RotateCcw, ExternalLink, FileText, Hourglass } from '@lucide/vue'
+import { ago, days, type Lab, type Operation } from '~/composables/labs'
 
-const props = defineProps<{ lab: Lab; operation: Operation | null; offline: boolean; now: number }>()
+const props = defineProps<{ lab: Lab; operation: Operation | null; offline: boolean; now: number; dormantDays: number }>()
 defineEmits<{ start: [Lab]; stop: [Lab] }>()
 
 const busy = computed(() => props.operation?.state === 'running')
@@ -18,6 +18,12 @@ const why = computed(() => {
   return ''
 })
 const host = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/$/, '')
+// Something answers only while containers run: then the first address is the way in.
+const live = computed(() => ['running', 'partial'].includes(props.lab.status))
+// One address per host as shown (a README may list http and https of the same one).
+const urls = computed(() => props.lab.urls.filter((u, i, all) => all.findIndex((v) => host(v) === host(u)) === i))
+const entry = computed(() => (live.value ? urls.value[0] ?? null : null))
+const others = computed(() => (entry.value ? urls.value.slice(1) : urls.value))
 const headingId = computed(() => `lab-${props.lab.id}`)
 </script>
 
@@ -32,21 +38,28 @@ const headingId = computed(() => `lab-${props.lab.id}`)
           <span v-if="lab.prefixSource === 'portal'" class="lab__dir">prefix set by the portal</span>
         </p>
       </div>
-      <StatusPill :status="lab.status" :stale="lab.stale" />
+      <StatusPill :status="lab.status" :stale="lab.stale" :dormant="lab.dormant" />
     </header>
 
     <p v-if="lab.description" class="lab__desc">{{ lab.description }}</p>
 
     <RackLights :running="lab.counts.running" :other="lab.counts.other" :unhealthy="lab.counts.unhealthy" />
-    <p class="lab__seen">Checked {{ ago(lab.observedAt, now) }}</p>
+    <p v-if="lab.status === 'stopped' && lab.lastUpAt" class="lab__seen" data-testid="last-up">Last up {{ ago(lab.lastUpAt, now) }}</p>
+
+    <p v-if="lab.dormant && lab.lastUpAt" class="lab__dormant" role="note" data-testid="dormant">
+      <Hourglass :size="14" aria-hidden="true" />
+      <span>Off for {{ days(now - lab.lastUpAt) }} days, longer than lab tokens live ({{ dormantDays }} days). Expect <code>make up</code> to need a token recovery first.</span>
+    </p>
 
     <p v-if="failedLast" class="lab__failure" role="note">
       make {{ failedLast.action }} {{ failedLast.state === 'timed-out' ? 'timed out' : `failed with exit code ${failedLast.exitCode ?? 'none'}` }}.
     </p>
 
-    <ul v-if="lab.urls.length || lab.readme" class="lab__links">
-      <li v-for="u in lab.urls" :key="u">
-        <a :href="u" target="_blank" rel="noopener noreferrer"><ExternalLink :size="12" aria-hidden="true" />{{ host(u) }}<span class="sr-only"> (opens in a new tab)</span></a>
+    <ul v-if="others.length || lab.readme" class="lab__links" data-testid="links">
+      <li v-if="!live && others.length" class="lab__when">When running:</li>
+      <li v-for="u in others" :key="u">
+        <a v-if="live" :href="u" target="_blank" rel="noopener noreferrer"><ExternalLink :size="12" aria-hidden="true" />{{ host(u) }}<span class="sr-only"> (opens in a new tab)</span></a>
+        <span v-else class="lab__addr">{{ host(u) }}</span>
       </li>
       <li v-if="lab.readme">
         <a :href="`vscode://file${encodeURI(lab.readme)}`"><FileText :size="12" aria-hidden="true" />README<span class="sr-only"> for {{ lab.name }}, in VS Code</span></a>
@@ -54,6 +67,9 @@ const headingId = computed(() => `lab-${props.lab.id}`)
     </ul>
 
     <footer class="lab__actions">
+      <a v-if="entry" :href="entry" target="_blank" rel="noopener noreferrer" class="primary-button lab__open" data-testid="open">
+        <ExternalLink :size="14" aria-hidden="true" /> Open {{ host(entry) }}<span class="sr-only"> (opens in a new tab)</span>
+      </a>
       <button v-if="canStart" type="button" class="primary-button" :disabled="busy || offline" data-testid="start" @click="$emit('start', lab)">
         <component :is="failedLast?.action === 'up' ? RotateCcw : Play" :size="14" aria-hidden="true" />
         {{ failedLast?.action === 'up' ? 'Retry start' : 'Start lab' }}<span class="sr-only"> {{ lab.name }}</span>

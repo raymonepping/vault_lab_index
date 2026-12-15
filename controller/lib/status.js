@@ -13,9 +13,24 @@ export function classify(containers) {
   // status ignores exited-0 one-shots.
   const all = containers.filter((c) => !c.IsInfra);
   const counts = { running: running.length, other: all.length - running.length, unhealthy: sick };
-  if (running.length === 0) return { status: 'stopped', counts };
-  if (sick || relevant.length > running.length) return { status: 'partial', counts };
-  return { status: warming ? 'starting' : 'running', counts };
+  // The latest exit (ms): when a stopped lab was last up. Podman writes a
+  // negative zero time for a container that never ran.
+  const lastExit = Math.max(0, ...all.map((c) => Number(c.ExitedAt) || 0));
+  const lastExitAt = lastExit > 0 ? lastExit * 1000 : null;
+  if (running.length === 0) return { status: 'stopped', counts, lastExitAt };
+  if (sick || relevant.length > running.length) return { status: 'partial', counts, lastExitAt };
+  return { status: warming ? 'starting' : 'running', counts, lastExitAt };
+}
+
+// machine(run) -> the Podman machine's headroom from one `podman info`, or
+// null when podman cannot say. Bytes; "used" is the image and volume store.
+export async function machine(run) {
+  try {
+    const i = JSON.parse(await run('podman', ['info', '--format', 'json']));
+    const n = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+    const m = { memTotal: n(i.host?.memTotal), memFree: n(i.host?.memFree), diskTotal: n(i.store?.graphRootAllocated), diskUsed: n(i.store?.graphRootUsed) };
+    return m.memTotal || m.diskTotal ? m : null;
+  } catch { return null; }
 }
 
 // observe(labs, run) -> Map(id -> { status, counts }). Throws if podman fails.

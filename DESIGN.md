@@ -15,6 +15,13 @@ vault_pipeline ships, with its comments free of em dashes);
   next to them says the same in words.
 - The prefix is the lab's name plate, in JetBrains Mono.
 - Make's own output is shown as it comes, redacted, in a mono well.
+  A run that ended more than five minutes ago folds to one line with its age.
+- Order: busy, then needs a look, then running, then stopped; by title within each.
+- A running lab's first address is its **Open** button; a stopped lab lists
+  its addresses as text under "When running". Health, API, callback and
+  metrics addresses are not shown.
+- The hero states the Podman machine's free disk and memory (`podman info`);
+  under 10 GB or 10% free disk reads "running low" in amber.
 
 ## Status
 
@@ -28,10 +35,13 @@ AA on their own tint.
 | starting, stopping | Starting, Stopping | loader (spins; still with reduced motion) | `--vg-action-bright` on blue 12% |
 | partial | Partial | triangle-alert | `--vg-pending` on `--vg-pending-bg` |
 | stale (added to any state) | Stale | clock | `--vg-pending` on `--vg-pending-bg` |
+| dormant (added to stopped) | Dormant | hourglass | `--vg-pending` on `--vg-pending-bg` |
 | failed | Failed | circle-x | `--vg-critical` on `--vg-critical-bg` |
 | unknown | Unknown | circle-help | `--vg-text-dim` on neutral, dashed border |
 
-"Need a look" counts partial, failed, stale and unknown labs. Unknown is
+"Need a look" counts partial, failed, stale, dormant and unknown labs. A lab is
+dormant when it has been off longer than `VLIX_DORMANT_DAYS` (32, the labs'
+768 h token period); its card says to expect a token recovery. Unknown is
 never counted as stopped or running.
 
 ## Rules kept

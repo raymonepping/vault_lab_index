@@ -225,3 +225,28 @@ ports: its `make up` failed with `proxy already running for tcp on
 127.0.0.1:18800` while the Lab Index ran. The Lab Index runs next to every
 lab, so it moved: dashboard `http://127.0.0.1:18850`, controller
 `127.0.0.1:18851`. Both were unused by every lab under `..`.
+
+## 2026-12-15: revisit, what the page tells you before you press Start
+
+- **Dormant labs.** `status.js` keeps each lab's latest container exit
+  (`ExitedAt`); a stopped lab shows "Last up ...", and past
+  `VLIX_DORMANT_DAYS` (32) it is dormant: an amber pill and a note to expect
+  a token recovery (vault_governor and vault_pipeline both needed one after
+  33 and 34 days off). Dormant counts as "Need a look".
+- **The old operation folds.** A run that ended more than five minutes ago is
+  one line with its age; "Show output" opens it (`aria-expanded`).
+- **Order.** Busy, needs a look, running, stopped; by title within each.
+- **Cards.** "Checked ... ago" is gone (the topbar says it once). Titles drop
+  a leading `<folder>: ` and em dashes (colon in a title, comma in a
+  sentence); health, API, callback and metrics addresses are not listed;
+  one address per shown host; a running lab gets an Open button, a stopped
+  one lists its addresses as text. "No containers yet: the first start
+  builds them, so it takes longer."
+- **The machine.** One `podman info` per refresh (0.13 s): free disk and
+  memory in the hero; low disk in amber.
+
+Checks: `node --test controller/test/` 31 pass (5 new); `make test-ui` 20
+passed (desktop and phone, axe 0 violations; 2 new tests); `make verify`
+green (boundary 26, typecheck, gitleaks). Live: controller restarted,
+`vlix-ui` rebuilt, 19 labs, no console errors at 1440 and 390. No sibling
+lab was started or stopped.

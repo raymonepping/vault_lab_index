@@ -2,22 +2,29 @@
 // The running or last operation: what make printed (redacted by the
 // controller, D12), how long it took, and how it ended.
 import { CircleCheck, CircleX, LoaderCircle, RotateCcw } from '@lucide/vue'
-import { seconds, type Operation } from '~/composables/labs'
+import { ago, seconds, type Operation } from '~/composables/labs'
 
 const props = defineProps<{ operation: Operation; now: number }>()
 const emit = defineEmits<{ retry: [Operation]; dismiss: [] }>()
 const log = ref<HTMLElement | null>(null)
 const follow = ref(true)
+const open = ref(false)
 
 const running = computed(() => props.operation.state === 'running')
+// A run that ended a while ago folds to one line; its output is a click away.
+const endedAt = computed(() => props.operation.startedAt + (props.operation.durationMs ?? 0))
+const old = computed(() => !running.value && props.now - endedAt.value > 5 * 60_000)
+const showLog = computed(() => !old.value || open.value)
+watch(() => props.operation.id, () => { open.value = false })
 const elapsed = computed(() => (running.value ? props.now - props.operation.startedAt : props.operation.durationMs))
 const title = computed(() => {
   const o = props.operation
   const verb = o.action === 'up' ? 'Start' : 'Stop'
+  const when = old.value ? `, ${ago(endedAt.value, props.now)}` : ''
   if (o.state === 'running') return `${verb} of ${o.lab} is running`
-  if (o.state === 'succeeded') return `${verb} of ${o.lab} finished`
-  if (o.state === 'timed-out') return `${verb} of ${o.lab} timed out`
-  return `${verb} of ${o.lab} failed (exit code ${o.exitCode ?? 'none'})`
+  if (o.state === 'succeeded') return `${verb} of ${o.lab} finished${when}`
+  if (o.state === 'timed-out') return `${verb} of ${o.lab} timed out${when}`
+  return `${verb} of ${o.lab} failed (exit code ${o.exitCode ?? 'none'})${when}`
 })
 
 function onScroll() {
@@ -37,13 +44,16 @@ watch(() => props.operation.lines?.length, async () => {
       <h2 id="op-title" class="op__title">{{ title }}</h2>
       <span class="op__time">{{ seconds(elapsed) }}</span>
     </header>
+    <div v-show="showLog" id="op-body" class="op__body">
     <p class="op__cmd"><code>make -C {{ operation.lab }} {{ operation.action }} RUNTIME=podman</code></p>
     <pre ref="log" class="op__log" tabindex="0" aria-label="Output of make, secrets redacted" @scroll="onScroll">{{ (operation.lines ?? []).join('\n') || (running ? 'Waiting for output…' : 'make printed nothing.') }}</pre>
+    </div>
     <footer v-if="!running" class="op__actions">
       <button v-if="operation.state !== 'succeeded'" type="button" class="primary-button" @click="emit('retry', operation)">
         <RotateCcw :size="14" aria-hidden="true" /> Retry {{ operation.action === 'up' ? 'start' : 'stop' }}
       </button>
-      <button type="button" class="secondary-button" @click="emit('dismiss')">Hide output</button>
+      <button v-if="old" type="button" class="secondary-button" :aria-expanded="open" aria-controls="op-body" data-testid="toggle-output" @click="open = !open">{{ open ? 'Hide output' : 'Show output' }}</button>
+      <button type="button" class="secondary-button" @click="emit('dismiss')">Dismiss</button>
     </footer>
   </section>
 </template>

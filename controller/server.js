@@ -7,7 +7,7 @@ import { mkdirSync, chmodSync, writeFileSync, readFileSync, rmSync } from 'node:
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { discover } from './lib/discover.js';
-import { observe } from './lib/status.js';
+import { observe, machine } from './lib/status.js';
 import { createRunner, BusyError } from './lib/runner.js';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,11 +29,12 @@ const run = (cmd, args) => new Promise((ok, fail) => {
   execFile(cmd, args, { timeout: 10_000, maxBuffer: 16 << 20 }, (err, stdout) => (err ? fail(err) : ok(stdout)));
 });
 
-export function createController({ root, refreshS, timeoutMs, overrides, self, token, spawnFn = spawn, runFn = run, now = Date.now }) {
+export function createController({ root, refreshS, timeoutMs, overrides, self, token, dormantDays = 32, spawnFn = spawn, runFn = run, now = Date.now }) {
   const tokenBuf = Buffer.from(`Bearer ${token}`);
   let registry = { labs: [], excluded: [] };
   let observed = new Map();
   let observedAt = null;
+  let host = null;
   let inflight = null;
 
   const runner = createRunner({
@@ -53,8 +54,10 @@ export function createController({ root, refreshS, timeoutMs, overrides, self, t
         try {
           observed = await observe(registry.labs, runFn);
           observedAt = now();
+          host = await machine(runFn);
         } catch (e) {
           observed = new Map();
+          host = null;
           log('podman_failed', { message: String(e.message).slice(0, 200) });
         }
       } finally { inflight = null; }
@@ -72,17 +75,20 @@ export function createController({ root, refreshS, timeoutMs, overrides, self, t
     let status = o?.status ?? 'unknown';
     if (op?.lab === l.id) status = op.action === 'up' ? 'starting' : 'stopping';
     else if (lastOp && ['failed', 'timed-out'].includes(lastOp.state)) status = 'failed';
+    const lastUpAt = o?.lastExitAt ?? null;
+    // Off longer than the labs' periodic tokens live: expect a token recovery.
+    const dormant = status === 'stopped' && lastUpAt !== null && now() - lastUpAt > dormantDays * 86_400_000;
     return {
       id: l.id, name: l.title ?? l.id, description: l.description, prefix: l.prefix, prefixSource: l.prefixSource,
       urls: l.urls, readme: l.readme, status, observed: o?.status ?? 'unknown',
       stale: observedAt === null || now() - observedAt > 2 * refreshS * 1000,
-      counts: o?.counts ?? { running: 0, other: 0, unhealthy: 0 }, observedAt, lastOperation: lastOp,
+      counts: o?.counts ?? { running: 0, other: 0, unhealthy: 0 }, observedAt, lastOperation: lastOp, lastUpAt, dormant,
     };
   }
 
   const body = () => ({
     labs: registry.labs.map(labView), excluded: registry.excluded,
-    operation: runner.current() ?? runner.latest(), refreshS, observedAt,
+    operation: runner.current() ?? runner.latest(), refreshS, observedAt, dormantDays, machine: host,
   });
 
   function send(res, code, obj) {
@@ -176,7 +182,7 @@ async function main() {
   writeFileSync(tokenFile, token, { mode: 0o600 });
   chmodSync(tokenFile, 0o600);
 
-  const c = createController({ root, refreshS, timeoutMs: Number(conf.VLIX_OP_TIMEOUT_S ?? 1800) * 1000, overrides, self: project, token });
+  const c = createController({ root, refreshS, timeoutMs: Number(conf.VLIX_OP_TIMEOUT_S ?? 1800) * 1000, overrides, self: project, token, dormantDays: Number(conf.VLIX_DORMANT_DAYS ?? 32) });
   await c.refresh();
   log('labs_discovered', { eligible: c.registry().labs.length, excluded: c.registry().excluded.length });
   const timer = setInterval(c.refreshLogged, refreshS * 1000);

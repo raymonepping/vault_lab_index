@@ -23,7 +23,7 @@ const spawnFn = (cmd, args) => {
 const runFn = async () => JSON.stringify([{ Names: ['alp-web'], State: 'running', Status: 'Up', ExitCode: 0 }]);
 let podmanCalls = 0;
 let clock = Date.now();
-const counted = async () => { podmanCalls++; return runFn(); };
+const counted = async (cmd, args) => { if (args[0] === 'ps') podmanCalls++; return runFn(); };
 const c = createController({ root, refreshS: 15, timeoutMs: 60_000, overrides, token: 'test-token', spawnFn, runFn: counted, now: () => clock });
 await new Promise((ok) => c.server.listen(0, '127.0.0.1', ok));
 const port = c.server.address().port;
@@ -101,4 +101,26 @@ test('up runs make for the registered dir; a second one is refused with 409', as
   const after = await (await req('/api/labs', { headers: auth })).json();
   assert.equal(after.labs.find((l) => l.id === 'bravo_lab').status, 'failed');
   assert.equal((await (await req('/api/operation', { headers: auth })).json()).operation.exitCode, 1);
+});
+
+test('a lab off longer than dormantDays is dormant; the answer carries the machine', async () => {
+  const day = 86_400_000;
+  const exited = (name, msAgo) => ({ Names: [name], State: 'exited', Status: 'Exited (0)', ExitCode: 0, ExitedAt: Math.round((Date.now() - msAgo) / 1000) });
+  const fake = async (cmd, args) => (args[0] === 'info'
+    ? JSON.stringify({ host: { memTotal: 8e9, memFree: 2e9 }, store: { graphRootAllocated: 100e9, graphRootUsed: 95e9 } })
+    : JSON.stringify([exited('brv-app', 40 * day), exited('ech-app', 2 * day)]));
+  const d = createController({ root, refreshS: 15, timeoutMs: 60_000, overrides, token: 't', spawnFn, runFn: fake, dormantDays: 32 });
+  await d.refresh();
+  await new Promise((ok) => d.server.listen(0, '127.0.0.1', ok));
+  const r = await fetch(`http://127.0.0.1:${d.server.address().port}/api/labs`, { headers: { authorization: 'Bearer t' } });
+  d.server.close();
+  const body = await r.json();
+  const lab = (id) => body.labs.find((l) => l.id === id);
+  assert.equal(lab('bravo_lab').dormant, true);
+  assert.equal(lab('echo_lab').dormant, false, 'two days off is not dormant');
+  assert.equal(lab('alpha_lab').dormant, false, 'no containers, no last-up time, not dormant');
+  assert.equal(lab('alpha_lab').lastUpAt, null);
+  assert.ok(Date.now() - lab('echo_lab').lastUpAt < 2 * day + 5000);
+  assert.equal(body.dormantDays, 32);
+  assert.deepEqual(body.machine, { memTotal: 8e9, memFree: 2e9, diskTotal: 100e9, diskUsed: 95e9 });
 });

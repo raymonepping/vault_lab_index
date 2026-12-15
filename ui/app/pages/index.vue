@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The one page: the lab index (prompt 02). Reads /api/labs, polls gently,
 // and turns two buttons per lab into make up / make down on the host.
-import { RefreshCw, Plug, Unplug, Search } from '@lucide/vue'
-import { ago, callApi, needsAttention, seconds, type Lab, type LabsAnswer, type Operation } from '~/composables/labs'
+import { RefreshCw, Plug, Unplug, Search, HardDrive } from '@lucide/vue'
+import { ago, byUrgency, callApi, gb, needsAttention, seconds, type Lab, type LabsAnswer, type Operation } from '~/composables/labs'
 
 const route = useRoute()
 const router = useRouter()
@@ -43,8 +43,13 @@ const shown = computed(() => {
     if (filter.value === 'attention') return needsAttention(l)
     if (filter.value === 'busy') return ['starting', 'stopping'].includes(l.status)
     return true
-  })
+  }).sort(byUrgency)
 })
+
+// The Podman machine's headroom: low when under 10 GB or 10% of its disk.
+const mach = computed(() => data.value?.machine ?? null)
+const diskFree = computed(() => (mach.value?.diskTotal && mach.value.diskUsed ? mach.value.diskTotal - mach.value.diskUsed : null))
+const diskLow = computed(() => diskFree.value !== null && diskFree.value < Math.max(10e9, (mach.value?.diskTotal ?? 0) * 0.1))
 
 let lastOpState = ''
 function noteOperation(o: Operation | null) {
@@ -146,6 +151,12 @@ onBeforeUnmount(() => { clearTimeout(timer); clearInterval(tick); document.remov
             {{ data ? `${labs.length} Podman labs` : 'The Podman labs' }} next to this portal, each started and stopped by its own
             <code>make up</code> and <code>make down</code>.
           </p>
+          <p v-if="mach" class="hero__machine" data-testid="machine">
+            <HardDrive :size="14" aria-hidden="true" />
+            <span>Podman machine</span>
+            <span v-if="diskFree !== null && mach.diskTotal" :class="{ hero__low: diskLow }">{{ gb(diskFree) }} of {{ gb(mach.diskTotal) }} disk free{{ diskLow ? ', running low' : '' }}</span>
+            <span v-if="mach.memFree && mach.memTotal">{{ gb(mach.memFree) }} of {{ gb(mach.memTotal) }} memory free</span>
+          </p>
           <p v-if="op && opRunning" class="hero__op" data-testid="hero-op">
             <span class="vg-live-dot" aria-hidden="true" />
             {{ op.action === 'up' ? 'Starting' : 'Stopping' }} {{ op.lab }}, {{ seconds(now - op.startedAt) }}
@@ -203,7 +214,7 @@ onBeforeUnmount(() => { clearTimeout(timer); clearInterval(tick); document.remov
         <div v-else-if="!data && !offline" class="state-line">Asking the controller…</div>
 
         <div class="grid">
-          <LabCard v-for="lab in shown" :key="lab.id" :lab="lab" :operation="op" :offline="offline" :now="now"
+          <LabCard v-for="lab in shown" :key="lab.id" :lab="lab" :operation="op" :offline="offline" :now="now" :dormant-days="data?.dormantDays ?? 32"
                    @start="(l) => act(l, 'up')" @stop="(l) => (stopping = l)" />
         </div>
 

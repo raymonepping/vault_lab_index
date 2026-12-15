@@ -6,19 +6,28 @@ import { join } from 'node:path';
 import { ELIGIBLE } from '../fixtures.js';
 
 const args = process.argv.slice(2);
-if (args.slice(0, 4).join(' ') !== 'ps -a --format json') { console.error('fake podman: only ps'); process.exit(125); }
+if (args.join(' ') === 'info --format json') {
+  // A machine with 30 of 100 GB disk free and 3 of 8 GiB memory free.
+  console.log(JSON.stringify({ host: { memTotal: 8 * 2 ** 30, memFree: 3 * 2 ** 30 }, store: { graphRootAllocated: 100e9, graphRootUsed: 70e9 } }));
+  process.exit(0);
+}
+if (args.slice(0, 4).join(' ') !== 'ps -a --format json') { console.error('fake podman: only ps and info'); process.exit(125); }
 const prefixes = args.filter((a) => a.startsWith('name=^')).map((a) => a.slice(6));
 const root = process.env.VLIX_LABS_ROOT;
-const c = (Names, State, Status, ExitCode = 0) => ({ Names: [Names], State, Status, ExitCode });
+const ago = (s) => Math.round(Date.now() / 1000 - s);
+const c = (Names, State, Status, ExitCode = 0, ExitedAt = -62135596800) => ({ Names: [Names], State, Status, ExitCode, ExitedAt });
 const out = [];
 for (const [name, lab] of Object.entries(ELIGIBLE)) {
   if (!prefixes.includes(lab.prefix)) continue;
   let state;
   try { state = readFileSync(join(root, name, '.fake-state'), 'utf8').trim(); } catch { continue; }
   const p = lab.prefix;
-  if (state === 'running') out.push(c(`${p}vault_1`, 'running', 'Up 4 minutes (healthy)'), c(`${p}vault_2`, 'running', 'Up 4 minutes (healthy)'), c(`${p}app`, 'running', 'Up 3 minutes'), c(`${p}volume_init`, 'exited', 'Exited (0) 4 minutes ago'));
-  if (state === 'stopped') out.push(c(`${p}vault_1`, 'exited', 'Exited (0) 2 hours ago'), c(`${p}app`, 'exited', 'Exited (0) 2 hours ago'));
-  if (state === 'partial') out.push(c(`${p}vault_1`, 'running', 'Up 9 minutes (healthy)'), c(`${p}vault_2`, 'running', 'Up 9 minutes'), c(`${p}app`, 'exited', 'Exited (1) 2 minutes ago', 1));
+  if (state === 'running') out.push(c(`${p}vault_1`, 'running', 'Up 4 minutes (healthy)'), c(`${p}vault_2`, 'running', 'Up 4 minutes (healthy)'), c(`${p}app`, 'running', 'Up 3 minutes'), c(`${p}volume_init`, 'exited', 'Exited (0) 4 minutes ago', 0, ago(240)));
+  if (state === 'stopped') {
+    const off = lab.offDays ? lab.offDays * 86400 : 7200;
+    out.push(c(`${p}vault_1`, 'exited', 'Exited (0) some time ago', 0, ago(off)), c(`${p}app`, 'exited', 'Exited (0) some time ago', 0, ago(off + 5)));
+  }
+  if (state === 'partial') out.push(c(`${p}vault_1`, 'running', 'Up 9 minutes (healthy)'), c(`${p}vault_2`, 'running', 'Up 9 minutes'), c(`${p}app`, 'exited', 'Exited (1) 2 minutes ago', 1, ago(120)));
   if (state === 'unhealthy') out.push(c(`${p}vault_1`, 'running', 'Up 1 hour (unhealthy)'), c(`${p}app`, 'running', 'Up 1 hour'));
 }
 console.log(JSON.stringify(out));

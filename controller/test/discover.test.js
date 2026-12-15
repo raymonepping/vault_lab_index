@@ -58,3 +58,10 @@ test('README: title, first paragraph, local links only', () => {
   assert.deepEqual(d.urls, ['http://localhost:8200/ui', 'http://127.0.0.1:3000']);
   assert.ok(describe(`# T\n\n${'word '.repeat(80)}`).description.length <= 200);
 });
+
+test('README: no em dashes on screen, no addresses meant for programs', () => {
+  const d = describe('# Changing the Locks \u2014 Goldie Locks\n\nShown with \u2014 re-issued by it.\n\nhttp://localhost:13900/api/health http://127.0.0.1:8210/v1/auth/saml/callback http://localhost:14101/api/healthz http://localhost:13901 http://localhost:9090/metrics http://localhost:8443/healthy-app\n');
+  assert.equal(d.title, 'Changing the Locks: Goldie Locks');
+  assert.equal(d.description, 'Shown with, re-issued by it.');
+  assert.deepEqual(d.urls, ['http://localhost:13901', 'http://localhost:8443/healthy-app']);
+});

@@ -21,7 +21,7 @@ export const ELIGIBLE = {
   charlie_lab: { prefix: 'chr-', state: 'partial' },
   delta_lab: { prefix: 'dlt-', state: 'unhealthy' },
   echo_lab: { prefix: 'ech-', state: 'stopped', failsUp: true },
-  portal_prefixed: { prefix: 'ppx-', state: 'stopped', fromPortal: true },
+  portal_prefixed: { prefix: 'ppx-', state: 'stopped', fromPortal: true, offDays: 40 },
 };
 
 export function makeLabs(root, outside) {

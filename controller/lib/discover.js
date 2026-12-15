@@ -8,6 +8,8 @@ export const PREFIX_RE = /^[a-z][a-z0-9_]*-$/;
 const DOCS = ['.claude/CLAUDE.md', 'CLAUDE.md', 'AGENTS.md'];
 const COMPOSE = ['compose.yaml', 'compose.yml', 'docker-compose.yml', 'docker-compose.yaml'];
 const MAX_BYTES = 1 << 20;
+// Addresses for programs, not people: health checks, API paths, callbacks.
+const MACHINE_URL = /\/(?:api\/)?health[a-z]*(?:[/?#]|$)|\/v1\/|\/callback(?:[/?#]|$)|\/metrics(?:[/?#]|$)/i;
 
 // A regular file's text, or null (missing, a symlink, a dir, too big).
 async function text(path) {
@@ -36,7 +38,8 @@ export function recordedPrefix(docs) {
 export function describe(readme) {
   if (!readme) return { title: null, description: '', urls: [] };
   const lines = readme.split('\n');
-  const title = lines.find((l) => /^# /.test(l))?.slice(2).replace(/`|\*\*/g, '').trim() ?? null;
+  // The house writes no em dashes: a title takes a colon, a sentence a comma.
+  const title = lines.find((l) => /^# /.test(l))?.slice(2).replace(/`|\*\*/g, '').replace(/\s*\u2014\s*/g, ': ').trim() ?? null;
   let para = [];
   let fence = false;
   for (const raw of lines) {
@@ -50,10 +53,11 @@ export function describe(readme) {
   let description = para.join(' ')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/`|\*\*/g, '')
+    .replace(/\s*\u2014\s*/g, ', ')
     .replace(/\s+/g, ' ').trim();
   if (description.length > 200) description = `${description.slice(0, 199).replace(/\s+\S*$/, '')}…`;
   const urls = [...new Set((readme.match(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{2,5})?(?:\/[^\s)<>\]"'`]*)?/g) ?? [])
-    .map((u) => u.replace(/[.,;:]+$/, '')))].slice(0, 4);
+    .map((u) => u.replace(/[.,;:]+$/, '')))].filter((u) => !MACHINE_URL.test(u)).slice(0, 4);
   return { title, description, urls };
 }
 
@@ -90,7 +94,10 @@ async function inspect(root, name, overrides) {
   if (!PREFIX_RE.test(prefix)) return { reason: `prefix ${prefix} is not a valid name prefix` };
 
   const readmeText = await text(join(dir, 'README.md'));
-  return { lab: { id: name, dir: real, prefix, prefixSource, readme: readmeText === null ? null : join(real, 'README.md'), ...describe(readmeText) } };
+  const d = describe(readmeText);
+  // "vault_governor: The Second Key" -> "The Second Key"; the card shows the folder anyway.
+  if (d.title?.startsWith(`${name}: `)) d.title = d.title.slice(name.length + 2);
+  return { lab: { id: name, dir: real, prefix, prefixSource, readme: readmeText === null ? null : join(real, 'README.md'), ...d } };
 }
 
 // discover(root, { overrides, self }) -> { labs, excluded }, both sorted by id.
