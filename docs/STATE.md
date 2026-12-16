@@ -271,3 +271,8 @@ test); `make verify` green (boundary 26, typecheck, gitleaks). Screenshots at
   sticky at the bottom (12 px up), glass like the topbar. Phone keeps the
   signature and links only. Playwright checks it stays in view while
   scrolling.
+- **Glass that did not blur.** The topbar and footer showed card text straight
+  through: the build kept only `-webkit-backdrop-filter` from `index.css`
+  (standard first, prefixed second), and Chrome reads only the standard one.
+  Prefixed first, standard last; Chrome now computes `blur(22px)`. `make
+  test-ui` 20 passed, `make verify` green, live portal rebuilt.
