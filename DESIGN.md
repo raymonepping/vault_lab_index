@@ -44,6 +44,27 @@ dormant when it has been off longer than `VLIX_DORMANT_DAYS` (32, the labs'
 768 h token period); its card says to expect a token recovery. Unknown is
 never counted as stopped or running.
 
+## Markers
+
+Each card lists what the lab is built with, as the house markers of the
+articles and Slack drops: a coloured dot and the tool's name, never the dot
+alone. The dot is decorative (`aria-hidden`); the list is labelled "Built with".
+Tint 9%, border 30% of the hue; text is `--vg-text-primary`.
+
+| Marker | Word | Hue | Found by |
+| --- | --- | --- | --- |
+| purple | Terraform | `--vg-hue-violet` | a `terraform/` folder or a top-level `*.tf` |
+| yellow | Vault | `--vg-hue-yellow` (#ca8a04) | "Vault" in the README, docs or compose files |
+| red (Red Hat) | Ansible | `--vg-hue-red` | `ansible/`, `ansible.cfg` or `playbooks/` |
+| blue | IBM Verify | `--vg-hue-blue` | "IBM Verify" in the README, docs or compose files |
+
+## Footer
+
+The house footer (vault_reference, vault_pki, Durin, vault_codex), sticky at
+the bottom so it is always in view: the signature, one line for the portal,
+its verbs (Find, Start, Watch, Stop) and the GitHub, X, LinkedIn and Medium
+links. On a phone (640 px and below) it keeps only the signature and links.
+
 ## Rules kept
 
 - One dark pane per page (the hero); no gradient text, no coloured side

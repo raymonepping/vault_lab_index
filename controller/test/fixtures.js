@@ -16,8 +16,8 @@ const readme = (title, text, extra = '') => `# ${title}\n\n> A motto line, skipp
 
 // Eligible labs and the state the fake podman starts them in.
 export const ELIGIBLE = {
-  alpha_lab: { prefix: 'alp-', state: 'running' },
-  bravo_lab: { prefix: 'brv-', state: 'stopped' },
+  alpha_lab: { prefix: 'alp-', state: 'running', words: 'It runs Vault.', files: { 'terraform/main.tf': '', 'ansible/site.yml': '' } },
+  bravo_lab: { prefix: 'brv-', state: 'stopped', words: 'Vault trusts IBM Verify for sign-in.' },
   charlie_lab: { prefix: 'chr-', state: 'partial' },
   delta_lab: { prefix: 'dlt-', state: 'unhealthy' },
   echo_lab: { prefix: 'ech-', state: 'stopped', failsUp: true },
@@ -31,7 +31,8 @@ export function makeLabs(root, outside) {
     lab(root, name, {
       Makefile: l.failsUp ? 'up down: ## both\n\t@exit 2\n' : MK,
       'compose/app/compose.yaml': 'services: {}\n',
-      'README.md': readme(name.replace('_', ' '), `The ${name} fixture lab: it stands in for a real lab while the UI is built.`, 'Open http://localhost:19300 or https://127.0.0.1:8443/ui.\n'),
+      'README.md': readme(name.replace('_', ' '), `The ${name} fixture lab: it stands in for a real lab while the UI is built.`, `Open http://localhost:19300 or https://127.0.0.1:8443/ui. ${l.words ?? ''}\n`),
+      ...(l.files ?? {}),
       ...(l.fromPortal ? {} : { 'AGENTS.md': `- Resource prefix: \`${l.prefix}\`.\n` }),
       '.fake-state': l.state,
     });

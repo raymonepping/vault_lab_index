@@ -4,9 +4,11 @@ export interface Operation {
   id: number; lab: string; action: 'up' | 'down'; state: 'running' | 'succeeded' | 'failed' | 'timed-out'
   startedAt: number; durationMs: number; exitCode: number | null; lines?: string[]
 }
+export type Tool = 'terraform' | 'vault' | 'ansible' | 'ibm'
+
 export interface Lab {
   id: string; name: string; description: string; prefix: string; prefixSource: 'lab' | 'portal'
-  urls: string[]; readme: string | null; status: Status; observed: Status; stale: boolean
+  urls: string[]; readme: string | null; tools: Tool[]; status: Status; observed: Status; stale: boolean
   counts: { running: number; other: number; unhealthy: number }; observedAt: number | null; lastOperation: Operation | null
   lastUpAt: number | null; dormant: boolean
 }

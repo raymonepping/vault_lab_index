@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Play, Square, RotateCcw, ExternalLink, FileText, Hourglass } from '@lucide/vue'
-import { ago, days, type Lab, type Operation } from '~/composables/labs'
+import { ago, days, type Lab, type Operation, type Tool } from '~/composables/labs'
 
 const props = defineProps<{ lab: Lab; operation: Operation | null; offline: boolean; now: number; dormantDays: number }>()
 defineEmits<{ start: [Lab]; stop: [Lab] }>()
@@ -25,6 +25,8 @@ const urls = computed(() => props.lab.urls.filter((u, i, all) => all.findIndex((
 const entry = computed(() => (live.value ? urls.value[0] ?? null : null))
 const others = computed(() => (entry.value ? urls.value.slice(1) : urls.value))
 const headingId = computed(() => `lab-${props.lab.id}`)
+// The house markers (Terraform, Vault, Red Hat, IBM) as coloured dots with a word: never colour alone.
+const TOOL_NAMES: Record<Tool, string> = { terraform: 'Terraform', vault: 'Vault', ansible: 'Ansible', ibm: 'IBM Verify' }
 </script>
 
 <template>
@@ -40,6 +42,10 @@ const headingId = computed(() => `lab-${props.lab.id}`)
       </div>
       <StatusPill :status="lab.status" :stale="lab.stale" :dormant="lab.dormant" />
     </header>
+
+    <ul v-if="lab.tools?.length" class="lab__tools" aria-label="Built with" data-testid="tools">
+      <li v-for="t in lab.tools" :key="t" :class="`lab__tool lab__tool--${t}`" :data-tool="t"><span class="lab__dot" aria-hidden="true"></span>{{ TOOL_NAMES[t] }}</li>
+    </ul>
 
     <p v-if="lab.description" class="lab__desc">{{ lab.description }}</p>
 

@@ -61,6 +61,19 @@ export function describe(readme) {
   return { title, description, urls };
 }
 
+// Markers the house uses for its labs, in display order: Terraform, Vault,
+// Red Hat (Ansible), IBM. Folder names and docs only; no lab code runs.
+export async function tools(dir, words) {
+  const has = async (p) => (await lstat(join(dir, p)).catch(() => null)) !== null;
+  const top = await readdir(dir).catch(() => []);
+  const out = [];
+  if (await has('terraform') || top.some((f) => f.endsWith('.tf'))) out.push('terraform');
+  if (/\bVault\b|hashicorp\/vault/.test(words)) out.push('vault');
+  if (await has('ansible') || await has('ansible.cfg') || await has('playbooks')) out.push('ansible');
+  if (/\bIBM (?:Security )?Verify\b/.test(words)) out.push('ibm');
+  return out;
+}
+
 async function inspect(root, name, overrides) {
   const dir = join(root, name);
   const st = await lstat(dir);
@@ -82,7 +95,8 @@ async function inspect(root, name, overrides) {
   const scripts = await Promise.all(scriptDir.filter((e) => e.isFile() && e.name.endsWith('.sh')).map((e) => text(join(dir, 'scripts', e.name))));
   const code = [makefile, ...scripts].join('\n');
   if (/\b(multipass|crc)\b/.test(code)) return { reason: 'runs on Multipass or OpenShift Local, not Podman' };
-  const hasCompose = (await Promise.all(COMPOSE.map((f) => text(join(dir, f))))).some((t) => t !== null)
+  const composeText = (await Promise.all(COMPOSE.map((f) => text(join(dir, f))))).filter((t) => t !== null);
+  const hasCompose = composeText.length > 0
     || (await readdir(join(dir, 'compose')).catch(() => [])).length > 0;
   if (!hasCompose && !/\bpodman\b/.test(code)) return { reason: 'no Podman use found' };
 
@@ -97,7 +111,8 @@ async function inspect(root, name, overrides) {
   const d = describe(readmeText);
   // "vault_governor: The Second Key" -> "The Second Key"; the card shows the folder anyway.
   if (d.title?.startsWith(`${name}: `)) d.title = d.title.slice(name.length + 2);
-  return { lab: { id: name, dir: real, prefix, prefixSource, readme: readmeText === null ? null : join(real, 'README.md'), ...d } };
+  const used = await tools(dir, [readmeText ?? '', docs, ...composeText].join('\n'));
+  return { lab: { id: name, dir: real, prefix, prefixSource, readme: readmeText === null ? null : join(real, 'README.md'), tools: used, ...d } };
 }
 
 // discover(root, { overrides, self }) -> { labs, excluded }, both sorted by id.

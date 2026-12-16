@@ -68,6 +68,15 @@ test('what needs a look comes first; a dormant lab says why; links follow the st
   await expect(card(page, 'bravo_lab').getByTestId('links').locator('a[target="_blank"]')).toHaveCount(0)
   await expect(card(page, 'alpha_lab').getByTestId('open')).toHaveAttribute('href', 'http://localhost:19300')
   await expect(card(page, 'alpha_lab').getByTestId('links').locator('a[target="_blank"]')).toHaveCount(1)
+  // House markers: a coloured dot plus the tool's name, in Terraform, Vault, Ansible, IBM order.
+  await expect(card(page, 'alpha_lab').getByTestId('tools').locator('li')).toHaveText(['Terraform', 'Vault', 'Ansible'])
+  await expect(card(page, 'bravo_lab').getByTestId('tools').locator('li')).toHaveText(['Vault', 'IBM Verify'])
+  await expect(card(page, 'charlie_lab').getByTestId('tools')).toHaveCount(0)
+  // The house footer stays in view at the top and halfway down the page.
+  await expect(page.getByTestId('footer')).toBeInViewport()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2))
+  await expect(page.getByTestId('footer')).toBeInViewport()
+  await page.evaluate(() => window.scrollTo(0, 0))
   await expect(page.getByTestId('machine')).toContainText('30 GB of 100 GB disk free')
   await expect(page.getByTestId('machine')).toContainText('3.2 GB of 8.6 GB memory free')
   await axe(page)

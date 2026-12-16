@@ -227,6 +227,8 @@ onBeforeUnmount(() => { clearTimeout(timer); clearInterval(tick); document.remov
       </section>
     </main>
 
+    <AppFooter />
+
     <StopDialog :lab="stopping" @confirm="confirmStop" @cancel="stopping = null" />
   </div>
 </template>

@@ -250,3 +250,24 @@ passed (desktop and phone, axe 0 violations; 2 new tests); `make verify`
 green (boundary 26, typecheck, gitleaks). Live: controller restarted,
 `vlix-ui` rebuilt, 19 labs, no console errors at 1440 and 390. No sibling
 lab was started or stopped.
+
+## 2026-12-16: the house markers on each card
+
+- **Markers.** `discover.js` `tools()` reads folder names and the words
+  already read for the card (README, docs, compose files): Terraform, Vault,
+  Ansible, IBM Verify, in that order. No lab code runs. The card shows each
+  as a coloured dot plus its name (DESIGN.md, Markers); new token
+  `--vg-hue-yellow` because amber reads orange.
+- Against the real root: the 16 labs listed agree with
+  `article/lab_matrix.md` (Terraform and Vault everywhere, Ansible in 9).
+  No lab uses IBM Verify yet, so no blue marker shows today.
+
+Checks: `node --test controller/test/` 32 pass (1 new); `make test-ui` 20
+passed (desktop and phone, axe 0 violations; markers asserted in an existing
+test); `make verify` green (boundary 26, typecheck, gitleaks). Screenshots at
+1440 and 390 on fixtures. No sibling lab was started or stopped.
+
+- **Footer.** `components/AppFooter.vue`: the house footer from vault_codex,
+  sticky at the bottom (12 px up), glass like the topbar. Phone keeps the
+  signature and links only. Playwright checks it stays in view while
+  scrolling.

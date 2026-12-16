@@ -20,6 +20,13 @@ test('eligible labs: up, down, Podman and a prefix', () => {
   assert.equal(labs.find((l) => l.id === 'alpha_lab').prefixSource, 'lab');
 });
 
+test('markers: Terraform and Ansible by folder, Vault and IBM Verify by name', () => {
+  const t = Object.fromEntries(labs.map((l) => [l.id, l.tools]));
+  assert.deepEqual(t.alpha_lab, ['terraform', 'vault', 'ansible']);
+  assert.deepEqual(t.bravo_lab, ['vault', 'ibm']);
+  assert.deepEqual(t.charlie_lab, []);
+});
+
 test('each excluded lab says why', () => {
   assert.equal(why.no_down, 'no down target');
   assert.match(why.vm_lab, /Multipass/);

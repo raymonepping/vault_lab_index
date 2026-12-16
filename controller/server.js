@@ -80,7 +80,7 @@ export function createController({ root, refreshS, timeoutMs, overrides, self, t
     const dormant = status === 'stopped' && lastUpAt !== null && now() - lastUpAt > dormantDays * 86_400_000;
     return {
       id: l.id, name: l.title ?? l.id, description: l.description, prefix: l.prefix, prefixSource: l.prefixSource,
-      urls: l.urls, readme: l.readme, status, observed: o?.status ?? 'unknown',
+      urls: l.urls, readme: l.readme, tools: l.tools ?? [], status, observed: o?.status ?? 'unknown',
       stale: observedAt === null || now() - observedAt > 2 * refreshS * 1000,
       counts: o?.counts ?? { running: 0, other: 0, unhealthy: 0 }, observedAt, lastOperation: lastOp, lastUpAt, dormant,
     };
