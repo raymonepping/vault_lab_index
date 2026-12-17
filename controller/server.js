@@ -26,10 +26,14 @@ export function readConf(file) {
 const log = (event, fields = {}) => console.log(JSON.stringify({ ts: new Date().toISOString(), event, ...fields }));
 
 const run = (cmd, args) => new Promise((ok, fail) => {
-  execFile(cmd, args, { timeout: 10_000, maxBuffer: 16 << 20 }, (err, stdout) => (err ? fail(err) : ok(stdout)));
+  execFile(cmd, args, { timeout: 10_000, maxBuffer: 16 << 20 }, (err, stdout, stderr) => (err ? fail(Object.assign(err, { stderr })) : ok(stdout)));
 });
 
-export function createController({ root, refreshS, timeoutMs, overrides, self, token, dormantDays = 32, spawnFn = spawn, runFn = run, now = Date.now }) {
+// Why podman failed, without the long command line: a timeout, or podman's own words.
+export const podmanReason = (e) => (e.killed ? `timed out after 10 s (${e.signal ?? 'killed'})`
+  : String(e.stderr || e.message).trim().split('\n').slice(-2).join(' ').slice(-200));
+
+export function createController({ root, refreshS, timeoutMs, overrides, self, token, dormantDays = 32, spawnFn = spawn, runFn = run, now = Date.now, retryMs = 1000 }) {
   const tokenBuf = Buffer.from(`Bearer ${token}`);
   let registry = { labs: [], excluded: [] };
   let observed = new Map();
@@ -51,14 +55,23 @@ export function createController({ root, refreshS, timeoutMs, overrides, self, t
     inflight ??= (async () => {
       try {
         await rediscover();
-        try {
+        const look = async () => {
           observed = await observe(registry.labs, runFn);
           observedAt = now();
           host = await machine(runFn);
+        };
+        try {
+          // podman ps fails now and then while a lab creates or removes containers:
+          // one retry keeps a busy moment from turning every card unknown.
+          await look().catch(async (first) => {
+            log('podman_retry', { reason: podmanReason(first) });
+            await new Promise((ok) => setTimeout(ok, retryMs));
+            await look();
+          });
         } catch (e) {
           observed = new Map();
           host = null;
-          log('podman_failed', { message: String(e.message).slice(0, 200) });
+          log('podman_failed', { reason: podmanReason(e) });
         }
       } finally { inflight = null; }
     })();

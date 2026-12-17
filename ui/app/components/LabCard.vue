@@ -49,7 +49,7 @@ const TOOL_NAMES: Record<Tool, string> = { terraform: 'Terraform', vault: 'Vault
 
     <p v-if="lab.description" class="lab__desc">{{ lab.description }}</p>
 
-    <RackLights :running="lab.counts.running" :other="lab.counts.other" :unhealthy="lab.counts.unhealthy" />
+    <RackLights :running="lab.counts.running" :other="lab.counts.other" :unhealthy="lab.counts.unhealthy" :unknown="lab.status === 'unknown'" />
     <p v-if="lab.status === 'stopped' && lab.lastUpAt" class="lab__seen" data-testid="last-up">Last up {{ ago(lab.lastUpAt, now) }}</p>
 
     <p v-if="lab.dormant && lab.lastUpAt" class="lab__dormant" role="note" data-testid="dormant">

@@ -15,7 +15,7 @@ ifneq ($(RUNTIME),podman)
 $(error RUNTIME=$(RUNTIME) is not supported: this portal runs on Podman only (RUNTIME=podman))
 endif
 
-.PHONY: help check build up status down logs clean test test-ui verify fixture-up fixture-down
+.PHONY: help check build up status down logs clean test test-ui verify fixture-up fixture-down tags
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-13s\033[0m %s\n", $$1, $$2}'
@@ -63,8 +63,11 @@ clean: down ## Stop, then remove the vlix-ui image only (no volumes, no prune)
 	@podman image rm --ignore $(IMAGE)
 	@rm -f $(UI_STAMP)
 
-test: ## Controller unit tests
-	@node --test 'controller/test/*.test.js'
+test: ## Controller and tags unit tests
+	@node --test 'controller/test/*.test.js' 'tags/*.test.js'
+
+tags: ## Tag every project in article/project_index.md (LAB=name for one, DRY=1 to print only)
+	@node tags/tags.js $(if $(LAB),--lab $(LAB)) $(if $(DRY),--dry-run)
 
 fixture-up: ## Fixture controller (18811) and host UI (18810) with fake make and podman
 	@test -f ui/.output/server/index.mjs || npm --prefix ui run build

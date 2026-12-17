@@ -7,6 +7,6 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "controller": "node controller/server.js",
-    "test": "node --test 'controller/test/*.test.js'"
+    "test": "node --test 'controller/test/*.test.js' 'tags/*.test.js'"
   }
 }

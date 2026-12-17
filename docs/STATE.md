@@ -276,3 +276,17 @@ test); `make verify` green (boundary 26, typecheck, gitleaks). Screenshots at
   (standard first, prefixed second), and Chrome reads only the standard one.
   Prefixed first, standard last; Chrome now computes `blur(22px)`. `make
   test-ui` 20 passed, `make verify` green, live portal rebuilt.
+
+## Unknown after a busy moment (2026-12-17)
+
+- **What happened.** The Factory showed "Unknown, Stale, No containers yet"
+  while 16 of its containers ran. `podman ps` failed now and then (11:11,
+  12:32, 12:50, 13:49) while labs built, started or recreated containers; one
+  failure wiped every lab's status until the next look, and the log kept only
+  the first 200 characters, all command line.
+- **Fixed.** `controller/server.js` retries the look once after 1 s
+  (`podman_retry` in the log) and logs the reason (`podmanReason`: a timeout,
+  or podman's own last words). A card whose status is unknown says "Podman did
+  not answer" instead of "No containers yet". Unit tests 41 (2 new), boundary
+  26, `make test-ui` 20.
+

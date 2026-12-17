@@ -34,6 +34,7 @@ compose project `vlix-app`).
 | `make logs` | the controller's events and `vlix-ui`'s log |
 | `make down` | stops `vlix-ui` and the controller; no lab is touched |
 | `make clean` | `down`, then removes `vlix-ui:local`; no volumes, no prune |
+| `make tags` | tags every project in `article/project_index.md` from its README, docs and articles (`LAB=name`, `DRY=1`); words in `config/tags.json` |
 | `make test`, `make test-ui`, `make verify` | unit tests; Playwright and axe; everything |
 
 Every target takes `RUNTIME=podman` (the default). Any other runtime is
@@ -84,7 +85,7 @@ Status comes from podman, filtered by the lab's prefix. A successful
 | Starting, Stopping | the portal's `make up` or `make down` is running; Starting also while running containers pass their first health check |
 | Partial | some run, and some are stopped, crashed or unhealthy |
 | Failed | the last `make up` or `make down` from the portal failed |
-| Unknown | podman did not answer |
+| Unknown | podman did not answer, twice in a row (one retry after 1 s); the card says so instead of counting containers |
 | Stale (added) | the last answer is older than 30 s, or the controller is offline |
 
 The lights on each card are its containers: green runs, amber runs
@@ -110,6 +111,7 @@ can run are the two above.
 
 - `controller/`: `server.js`, `lib/` (discover, status, runner, redact), `test/`
 - `ui/`: the Nuxt dashboard; `ui/Containerfile`
+- `tags/`: `make tags`, its tests, and the word list in `config/tags.json`
 - `compose/app/compose.yaml`, `scripts/*.sh`, `config/`
 - `e2e/`: Playwright and axe against fixture labs (`make test-ui`)
 - `DESIGN.md`: the look (Vault daylight glass) and the status mapping

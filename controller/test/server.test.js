@@ -6,7 +6,7 @@ import { PassThrough } from 'node:stream';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createController } from '../server.js';
+import { createController, podmanReason } from '../server.js';
 import { makeLabs } from './fixtures.js';
 
 const root = join(mkdtempSync(join(tmpdir(), 'vlix-')), 'labs');
@@ -123,4 +123,25 @@ test('a lab off longer than dormantDays is dormant; the answer carries the machi
   assert.ok(Date.now() - lab('echo_lab').lastUpAt < 2 * day + 5000);
   assert.equal(body.dormantDays, 32);
   assert.deepEqual(body.machine, { memTotal: 8e9, memFree: 2e9, diskTotal: 100e9, diskUsed: 95e9 });
+});
+
+test('podman fails once: one retry, the real status; keeps failing: unknown, never stopped', async () => {
+  const ok = JSON.stringify([{ Names: ['alp-web'], State: 'running', Status: 'Up', ExitCode: 0 }]);
+  const flaky = (failures) => { let n = 0; return async (cmd, args) => { if (args[0] === 'ps' && n++ < failures) throw new Error('no such container'); return ok; }; };
+  const status = async (runFn) => {
+    const d = createController({ root, refreshS: 15, timeoutMs: 60_000, overrides, token: 't', spawnFn, runFn, retryMs: 1 });
+    await d.refresh();
+    await new Promise((res) => d.server.listen(0, '127.0.0.1', res));
+    const r = await fetch(`http://127.0.0.1:${d.server.address().port}/api/labs`, { headers: { authorization: 'Bearer t' } });
+    d.server.close();
+    return (await r.json()).labs.find((l) => l.id === 'alpha_lab').status;
+  };
+  assert.equal(await status(flaky(1)), 'running');
+  assert.equal(await status(flaky(Infinity)), 'unknown');
+});
+
+test('a podman failure is logged by its reason, not its command line', () => {
+  const long = Object.assign(new Error(`Command failed: podman ps ${'--filter name=^x- '.repeat(20)}`), { stderr: 'Error: no such container abc\n' });
+  assert.equal(podmanReason(long), 'Error: no such container abc');
+  assert.match(podmanReason(Object.assign(new Error('x'), { killed: true, signal: 'SIGTERM' })), /^timed out after 10 s \(SIGTERM\)$/);
 });

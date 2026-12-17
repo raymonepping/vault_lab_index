@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // One light per container the lab's prefix matches: green while it runs,
 // amber when it runs unhealthy. The sentence carries the meaning.
-const props = defineProps<{ running: number; other: number; unhealthy: number }>()
+const props = defineProps<{ running: number; other: number; unhealthy: number; unknown?: boolean }>()
 const MAX = 18
 const healthy = computed(() => Math.min(props.running - props.unhealthy, MAX))
 const sick = computed(() => Math.min(props.unhealthy, MAX - healthy.value))
 const dark = computed(() => Math.min(props.other, MAX - healthy.value - sick.value))
 const hidden = computed(() => props.running + props.other - healthy.value - sick.value - dark.value)
 const sentence = computed(() => {
+  if (props.unknown) return 'Podman did not answer: no container count until the next look'
   if (props.running + props.other === 0) return 'No containers yet: the first start builds them, so it takes longer'
   return [
     props.running && `${props.running} running`,
