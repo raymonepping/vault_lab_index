@@ -74,6 +74,13 @@ export async function tools(dir, words) {
   return out;
 }
 
+// A lab hides itself from the index with a `.lab_index` file whose first
+// setting line is OFF (`#` lines are comments). Anything else shows it.
+export function labIndexOff(textOrNull) {
+  const line = (textOrNull ?? '').split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#'));
+  return line?.toLowerCase() === 'off';
+}
+
 async function inspect(root, name, overrides) {
   const dir = join(root, name);
   const st = await lstat(dir);
@@ -81,6 +88,7 @@ async function inspect(root, name, overrides) {
   if (!st.isDirectory()) return null;
   const real = await realpath(dir);
   if (!real.startsWith(root + sep)) return { reason: 'resolves outside the labs root' };
+  if (labIndexOff(await text(join(dir, '.lab_index')))) return { reason: 'hidden by its .lab_index (OFF)' };
   const mkStat = await lstat(join(dir, 'Makefile')).catch(() => null);
   if (!mkStat) return { reason: 'no Makefile' };
   if (!mkStat.isFile()) return { reason: 'Makefile is not a regular file' };

@@ -64,6 +64,9 @@ next to this one is a lab when all of these hold:
    A lab that records none can get one in this repo's
    `config/prefixes.json`, without touching the lab.
 4. No other lab uses the same prefix.
+5. It is not hidden: a `.lab_index` file in the lab whose first non-comment
+   line is `OFF` (any case) keeps it off the index. Delete the file, or
+   write `ON`, to show it again.
 
 Every other folder is listed under "not controlled here" with the reason.
 To bring one in, fix that reason: add a prefix line to the lab's

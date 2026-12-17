@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { discover, targets, recordedPrefix, describe } from '../lib/discover.js';
+import { discover, targets, recordedPrefix, describe, labIndexOff } from '../lib/discover.js';
 import { makeLabs, ELIGIBLE } from './fixtures.js';
 
 const base = mkdtempSync(join(tmpdir(), 'vlix-'));
@@ -71,4 +71,20 @@ test('README: no em dashes on screen, no addresses meant for programs', () => {
   assert.equal(d.title, 'Changing the Locks: Goldie Locks');
   assert.equal(d.description, 'Shown with, re-issued by it.');
   assert.deepEqual(d.urls, ['http://localhost:13901', 'http://localhost:8443/healthy-app']);
+});
+
+test('.lab_index OFF hides a lab; anything else shows it', async () => {
+  assert.equal(labIndexOff('OFF\n'), true);
+  assert.equal(labIndexOff('# hidden while I rework it\n  off  \n'), true);
+  assert.equal(labIndexOff('ON'), false);
+  assert.equal(labIndexOff('offline'), false);
+  assert.equal(labIndexOff(''), false);
+  assert.equal(labIndexOff(null), false);
+  const marker = join(root, 'charlie_lab', '.lab_index');
+  writeFileSync(marker, 'OFF\n');
+  try {
+    const r = await discover(root, { overrides });
+    assert.ok(!r.labs.some((l) => l.id === 'charlie_lab'));
+    assert.equal(r.excluded.find((e) => e.id === 'charlie_lab').reason, 'hidden by its .lab_index (OFF)');
+  } finally { rmSync(marker); }
 });

@@ -75,6 +75,7 @@ fixture-down: ## Stop the fixture controller and UI
 
 test-ui: ## Playwright + axe against the fixture dashboard (the suite starts it)
 	@npm --prefix ui run build >/dev/null
+	@cd e2e && npx playwright install chromium >/dev/null # no-op when cached; other installs prune unregistered builds
 	@status=0; npm --prefix e2e test || status=$$?; scripts/fixture.sh stop; exit $$status
 
 verify: ## shellcheck, unit tests, boundary checks, UI typecheck, gitleaks

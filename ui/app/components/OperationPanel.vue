@@ -11,10 +11,11 @@ const follow = ref(true)
 const open = ref(false)
 
 const running = computed(() => props.operation.state === 'running')
-// A run that ended a while ago folds to one line; its output is a click away.
+// Every run starts folded to one line (title and time); the full output is a
+// click away, and stays open while it runs. A run that ended a while ago also
+// says when.
 const endedAt = computed(() => props.operation.startedAt + (props.operation.durationMs ?? 0))
 const old = computed(() => !running.value && props.now - endedAt.value > 5 * 60_000)
-const showLog = computed(() => !old.value || open.value)
 watch(() => props.operation.id, () => { open.value = false })
 const elapsed = computed(() => (running.value ? props.now - props.operation.startedAt : props.operation.durationMs))
 const title = computed(() => {
@@ -31,7 +32,7 @@ function onScroll() {
   const el = log.value
   if (el) follow.value = el.scrollHeight - el.scrollTop - el.clientHeight < 24
 }
-watch(() => props.operation.lines?.length, async () => {
+watch([() => props.operation.lines?.length, open], async () => {
   await nextTick()
   if (follow.value && log.value) log.value.scrollTop = log.value.scrollHeight
 })
@@ -44,16 +45,16 @@ watch(() => props.operation.lines?.length, async () => {
       <h2 id="op-title" class="op__title">{{ title }}</h2>
       <span class="op__time">{{ seconds(elapsed) }}</span>
     </header>
-    <div v-show="showLog" id="op-body" class="op__body">
+    <div v-show="open" id="op-body" class="op__body">
     <p class="op__cmd"><code>make -C {{ operation.lab }} {{ operation.action }} RUNTIME=podman</code></p>
     <pre ref="log" class="op__log" tabindex="0" aria-label="Output of make, secrets redacted" @scroll="onScroll">{{ (operation.lines ?? []).join('\n') || (running ? 'Waiting for output…' : 'make printed nothing.') }}</pre>
     </div>
-    <footer v-if="!running" class="op__actions">
-      <button v-if="operation.state !== 'succeeded'" type="button" class="primary-button" @click="emit('retry', operation)">
+    <footer class="op__actions">
+      <button v-if="!running && operation.state !== 'succeeded'" type="button" class="primary-button" @click="emit('retry', operation)">
         <RotateCcw :size="14" aria-hidden="true" /> Retry {{ operation.action === 'up' ? 'start' : 'stop' }}
       </button>
-      <button v-if="old" type="button" class="secondary-button" :aria-expanded="open" aria-controls="op-body" data-testid="toggle-output" @click="open = !open">{{ open ? 'Hide output' : 'Show output' }}</button>
-      <button type="button" class="secondary-button" @click="emit('dismiss')">Dismiss</button>
+      <button type="button" class="secondary-button" :aria-expanded="open" aria-controls="op-body" data-testid="toggle-output" @click="open = !open">{{ open ? 'Hide output' : 'Show output' }}</button>
+      <button v-if="!running" type="button" class="secondary-button" @click="emit('dismiss')">Dismiss</button>
     </footer>
   </section>
 </template>
